@@ -1,0 +1,15 @@
+{
+  "name": "meal-tracker",
+  "main": "src/server/index.ts",
+  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "dist", "run_worker_first": ["/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "meal-tracker",
+      "database_id": "e4ba7061-316e-4f92-95b7-5c901e21e186",
+    },
+  ],
+  "triggers": { "crons": ["* 0-16 1 * *", "* 17-23 28-31 * *"] },
+}
