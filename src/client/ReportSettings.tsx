@@ -18,6 +18,7 @@ import {
   type Outcome,
 } from "../reports";
 import { MonthPicker } from "./MonthPicker";
+import { TimePicker } from "./TimePicker";
 type Api = <T>(path: string, data?: unknown, method?: string) => Promise<T>;
 type Props = { api: Api; configured: boolean };
 function message(e: unknown) {
@@ -141,19 +142,18 @@ export function ReportSettings({ api, configured, m }: { m: string } & Props) {
               {toggle("image", "Báo cáo ảnh PNG")}
               {toggle("excel", "Báo cáo Excel")}
             </div>
-            <label className="row line">
+            <div className="row line">
               Giờ gửi ngày 01
-              <input
-                type="time"
-                required
-                disabled={busy}
+              <TimePicker
+                label="Giờ gửi ngày 01"
                 value={prefs.time}
-                onChange={(e) => {
-                  set({ ...prefs, time: e.target.value });
+                busy={busy}
+                select={(time) => {
+                  set({ ...prefs, time });
                   F("");
                 }}
               />
-            </label>
+            </div>
             <small>Giờ Việt Nam (UTC+7) · Báo cáo tháng vừa kết thúc</small>
             {!formats(prefs).length && prefs.enabled && (
               <p role="alert">Chọn ít nhất một định dạng để bật gửi tự động.</p>

@@ -244,14 +244,31 @@ function render(days: Meal[]) {
     draw("title", days.length, art.at.title, L.calendar.title - 26),
     L.calendar.title - 26,
   );
-  const offset = weekday(days[0].date);
-  days.forEach((d, i) => {
-    const x = L.tile.x + ((offset + i) % 7) * L.tile.dx,
-      y = L.tile.y + Math.floor((offset + i) / 7) * L.tile.dy,
-      k = mode(d);
-    stamp("tile" + k, x, y);
-    draw("day" + k, d.date.slice(-2), x + Math.round(L.tile.w / 2), y + 3, 0.5);
-  });
+  // Tuần có cùng kiểu ngày với một tuần đã vẽ thì chép nguyên khối ô.
+  const offset = weekday(days[0].date),
+    drawn = new Map<string, number>();
+  for (let w = 0; w < weeks.length; w++) {
+    const y = L.tile.y + w * L.tile.dy,
+      row = Array.from({ length: 7 }, (_, i) => days[w * 7 + i - offset]),
+      key = row.map((d) => (d ? mode(d) : "-")).join(""),
+      same = drawn.get(key);
+    if (same !== undefined)
+      pixels.copyWithin(y * stride, same * stride, (same + L.tile.h) * stride);
+    else
+      row.forEach((d, i) => {
+        if (d) stamp("tile" + mode(d), L.tile.x + i * L.tile.dx, y);
+      });
+    drawn.set(key, same ?? y);
+  }
+  days.forEach((d, i) =>
+    draw(
+      "day" + mode(d),
+      d.date.slice(-2),
+      L.tile.x + ((offset + i) % 7) * L.tile.dx + Math.round(L.tile.w / 2),
+      L.tile.y + Math.floor((offset + i) / 7) * L.tile.dy + 3,
+      0.5,
+    ),
+  );
   // Mẫu vẽ sẵn cho 6 tuần, tháng ngắn hơn thì kéo đáy thẻ lên.
   if (h < full)
     pixels.copyWithin(

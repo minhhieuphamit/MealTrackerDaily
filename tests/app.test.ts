@@ -298,7 +298,7 @@ it("cron đầu tháng, chống trùng, retry và timeout", async () => {
   await cron({ ...env, DB: null as unknown as D1Database }, last - 86400000);
   expect(fetcher).not.toHaveBeenCalled();
   expect(await cron(env, last)).toMatchObject([{ status: "sent" }]);
-  expect(await cron(env, last)).toMatchObject([{ status: "duplicate" }]);
+  expect(await cron(env, last)).toBeUndefined();
   expect(await cron(env, Date.parse("2028-03-01T01:00Z"))).toMatchObject([
     { status: "unknown" },
   ]);
@@ -414,8 +414,11 @@ it.each([
   vi.stubGlobal("fetch", mock);
   try {
     const ms = Date.parse(dt);
-    const results = await cron(env, ms);
-    expect(results?.map((r) => r.format) ?? []).toEqual(expected);
+    // Mỗi phút gửi một định dạng, các phút sau không gửi thêm.
+    const sent = [];
+    for (let i = 0; i < 8; i++)
+      sent.push(...((await cron(env, ms + i * 60000)) ?? []));
+    expect(sent.map((r) => r.format)).toEqual(expected);
     await cron(env, ms);
     expect(mock).toHaveBeenCalledTimes(expected.length);
     if (dt.startsWith("2030"))
@@ -459,14 +462,10 @@ it("không gửi lại PNG khi Excel timeout", async () => {
   vi.stubGlobal("fetch", mock);
   try {
     const ms = Date.parse("2034-01-01T01:00Z");
-    expect(await cron(env, ms)).toMatchObject([
-      { status: "sent" },
-      { status: "unknown" },
-    ]);
-    expect(await cron(env, ms)).toMatchObject([
-      { status: "duplicate" },
-      { status: "duplicate" },
-    ]);
+    expect(await cron(env, ms)).toMatchObject([{ status: "sent" }]);
+    expect(await cron(env, ms + 60000)).toMatchObject([{ status: "unknown" }]);
+    for (let i = 0; i < 6; i++)
+      expect(await cron(env, ms + i * 60000)).toBeUndefined();
     expect(mock).toHaveBeenCalledTimes(2);
     expect(mock.mock.calls[0][1].body.get("photo").name).toBe(
       "MealTracker_2033-12.png",
@@ -603,4 +602,55 @@ it.each([
   const blob = await imageReport(monthDays(month));
   const view = new DataView(await blob.arrayBuffer());
   expect([view.getUint32(16), view.getUint32(20)]).toEqual([960, height]);
+});
+it("chỉ gửi lại báo cáo tự động bị ngắt trước khi gọi Telegram", async () => {
+  const mock = vi.fn(async () =>
+    Response.json({ ok: true, result: { message_id: 1 } }),
+  );
+  vi.stubGlobal("fetch", mock);
+  const row = (format: string, attempts: number, age: string) =>
+    env.DB.prepare(
+      "INSERT INTO notification_logs(report_month,notification_type,report_format,status,attempt_count,updated_at) VALUES('2035-12','automatic',?,'pending',?,datetime('now',?))",
+    )
+      .bind(format, attempts, age)
+      .run();
+  try {
+    const ms = Date.parse("2036-01-01T01:00Z");
+    await row("png", 0, "-2 minutes");
+    await row("xlsx", 1, "-2 minutes");
+    expect(await cron(env, ms + 2 * 60000)).toMatchObject([
+      { format: "png", status: "sent" },
+    ]);
+    expect(await cron(env, ms + 3 * 60000)).toBeUndefined();
+    expect(await cron(env, ms + 4 * 60000)).toBeUndefined();
+    expect(mock).toHaveBeenCalledTimes(1);
+    // Đang xử lý ở lượt khác thì không giành.
+    await env.DB.prepare(
+      "UPDATE notification_logs SET status='pending',attempt_count=0,updated_at=CURRENT_TIMESTAMP WHERE report_month='2035-12' AND report_format='png'",
+    ).run();
+    expect(await cron(env, ms + 4 * 60000)).toMatchObject([
+      { status: "duplicate" },
+    ]);
+    // Bật lịch sau giờ hẹn thì chờ tháng sau.
+    expect(await cron(env, Date.parse("2037-01-01T01:03Z"))).toBeUndefined();
+    expect(mock).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+it("phút cuối ngày gửi cả hai định dạng", async () => {
+  await savePreferences(env.DB, { ...defaults, time: "23:59" });
+  const mock = vi.fn(async () =>
+    Response.json({ ok: true, result: { message_id: 1 } }),
+  );
+  vi.stubGlobal("fetch", mock);
+  try {
+    expect(await cron(env, Date.parse("2038-01-01T16:59Z"))).toMatchObject([
+      { format: "png", status: "sent" },
+      { format: "xlsx", status: "sent" },
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+    await savePreferences(env.DB, defaults);
+  }
 });
