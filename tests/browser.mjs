@@ -28,7 +28,7 @@ const mf = new Miniflare(
         deliveries.push(file.name);
         if (method === "sendPhoto") {
           assert.equal(bytes.readUInt32BE(16), 960);
-          assert.equal(bytes.readUInt32BE(20), 1280);
+          assert.equal(bytes.readUInt32BE(20), 1303);
           const { default: sharp } = await import("sharp");
           await sharp(bytes).raw().toBuffer();
           if (process.env.CAPTURE)
@@ -250,6 +250,7 @@ try {
     await p.evaluate(() => navigator.clipboard.readText()),
     /900\.000đ/,
   );
+  let posters = 0;
   for (const name of ["Excel", "Ảnh PNG", "Ảnh PNG"]) {
     const event = p.waitForEvent("download");
     await click(name);
@@ -262,8 +263,13 @@ try {
       assert.match(xml, /SUM\(H2:H32\)/);
       assert.match(xml, /900000/);
     } else {
-      assert.equal(bytes.readUInt32BE(16), 2160);
-      assert.equal(bytes.readUInt32BE(20), 2880);
+      assert.equal(bytes.readUInt32BE(16), 1920);
+      assert.equal(bytes.readUInt32BE(20), 2606);
+      if (process.env.CAPTURE)
+        writeFileSync(
+          ".wrangler/poster-" + (posters++ ? "dark" : "light") + ".png",
+          bytes,
+        );
       await p.locator("input[type=checkbox]").click();
     }
     console.log(download.suggestedFilename(), bytes.length);

@@ -176,3 +176,25 @@ export function report(days: Meal[]) {
     "TỔNG TIỀN THEO LỊCH: " + money(s.amount),
   ].join("\n\n");
 }
+// Số liệu hai biểu đồ trong ảnh báo cáo. Tuần trùng với hàng của lịch.
+export function chart(days: Meal[]) {
+  const sizes = [0, 0, 0, 0];
+  const offset = weekday(days[0].date);
+  const weeks: { lunch: number; dinner: number }[] = [];
+  days.forEach((d, i) => {
+    sizes[mode(d)]++;
+    const w = (weeks[Math.floor((offset + i) / 7)] ??= { lunch: 0, dinner: 0 });
+    w.lunch += +d.lunch;
+    w.dinner += +d.dinner;
+  });
+  // Làm tròn theo phần dư lớn nhất để tổng luôn là 100%.
+  const exact = sizes.map((n) => (n * 100) / days.length);
+  const percents = exact.map(Math.floor);
+  const rest = 100 - percents.reduce((a, n) => a + n, 0);
+  exact
+    .map((n, i) => ({ i, part: n - percents[i] }))
+    .sort((a, b) => b.part - a.part)
+    .slice(0, rest)
+    .forEach(({ i }) => percents[i]++);
+  return { sizes, percents, weeks };
+}
