@@ -2,6 +2,7 @@ import { receive, secret, command, hooks } from "../src/server/webhook";
 import { loadConfig } from "../src/server/bot-config";
 import { savePreferences, preferences } from "../src/server/telegram";
 import { nextDate } from "../src/reports";
+import { imageReport } from "../src/server/image";
 import { it, expect, afterAll, beforeAll, vi } from "vitest";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync } from "node:fs";
@@ -19,6 +20,7 @@ import {
   today,
   monthDays,
   summary,
+  chart,
   report,
 } from "../src/shared";
 const mf = new Miniflare(
@@ -572,4 +574,33 @@ it("không thay webhook khác và chỉ đăng ký HTTPS", async () => {
   } finally {
     vi.unstubAllGlobals();
   }
+});
+it("tính biểu đồ theo tuần và tỷ lệ luôn đủ 100%", () => {
+  const { sizes, percents, weeks } = chart(monthDays("2026-12"));
+  expect(sizes).toEqual([0, 23, 0, 8]);
+  expect(percents).toEqual([0, 74, 0, 26]);
+  expect(weeks).toEqual([
+    { lunch: 6, dinner: 2 },
+    { lunch: 7, dinner: 2 },
+    { lunch: 7, dinner: 2 },
+    { lunch: 7, dinner: 2 },
+    { lunch: 4, dinner: 0 },
+  ]);
+  for (let kept = 0; kept <= 31; kept++) {
+    const days = monthDays("2027-01").map((d, i) => ({
+      ...d,
+      lunch: i < kept,
+      dinner: i % 3 === 0,
+    }));
+    expect(chart(days).percents.reduce((a, n) => a + n)).toBe(100);
+  }
+});
+it.each([
+  ["2027-02", 1239],
+  ["2026-12", 1303],
+  ["2027-05", 1367],
+])("ảnh báo cáo %s cao theo số tuần", async (month, height) => {
+  const blob = await imageReport(monthDays(month));
+  const view = new DataView(await blob.arrayBuffer());
+  expect([view.getUint32(16), view.getUint32(20)]).toEqual([960, height]);
 });
