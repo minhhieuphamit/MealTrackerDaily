@@ -1,5 +1,9 @@
 import { chromium } from "playwright";
-import { Miniflare, Response as WorkerResponse } from "miniflare";
+import {
+  Miniflare,
+  Response as WorkerResponse,
+  convertV4MiniflareOptions,
+} from "miniflare";
 import { build } from "esbuild";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -9,79 +13,81 @@ const password = randomBytes(16).toString("hex");
 const salt = randomBytes(16).toString("hex");
 const deliveries = [];
 let webhook = "";
-const mf = new Miniflare({
-  modules: true,
-  // Chỉ mô phỏng Telegram trong Worker kiểm thử.
-  outboundService: async (request) => {
-    const url = new URL(request.url);
-    if (url.hostname !== "api.telegram.org") throw Error("Unexpected host");
-    const method = url.pathname.split("/").pop();
-    if (["sendPhoto", "sendDocument"].includes(method)) {
-      const form = await request.formData();
-      const file = form.get(method === "sendPhoto" ? "photo" : "document");
-      const bytes = Buffer.from(await file.arrayBuffer());
-      deliveries.push(file.name);
-      if (method === "sendPhoto") {
-        assert.equal(bytes.readUInt32BE(16), 960);
-        assert.equal(bytes.readUInt32BE(20), 1280);
-        const { default: sharp } = await import("sharp");
-        await sharp(bytes).raw().toBuffer();
-        if (process.env.CAPTURE)
-          writeFileSync(".wrangler/server-report.png", bytes);
-      } else {
-        const zip = unzipSync(bytes);
-        assert.match(
-          strFromU8(zip["xl/worksheets/sheet2.xml"]),
-          /SUM\(H2:H32\)/,
-        );
-        assert.match(strFromU8(zip["xl/worksheets/sheet1.xml"]), /900000/);
+const mf = new Miniflare(
+  convertV4MiniflareOptions({
+    modules: true,
+    // Chỉ mô phỏng Telegram trong Worker kiểm thử.
+    outboundService: async (request) => {
+      const url = new URL(request.url);
+      if (url.hostname !== "api.telegram.org") throw Error("Unexpected host");
+      const method = url.pathname.split("/").pop();
+      if (["sendPhoto", "sendDocument"].includes(method)) {
+        const form = await request.formData();
+        const file = form.get(method === "sendPhoto" ? "photo" : "document");
+        const bytes = Buffer.from(await file.arrayBuffer());
+        deliveries.push(file.name);
+        if (method === "sendPhoto") {
+          assert.equal(bytes.readUInt32BE(16), 960);
+          assert.equal(bytes.readUInt32BE(20), 1280);
+          const { default: sharp } = await import("sharp");
+          await sharp(bytes).raw().toBuffer();
+          if (process.env.CAPTURE)
+            writeFileSync(".wrangler/server-report.png", bytes);
+        } else {
+          const zip = unzipSync(bytes);
+          assert.match(
+            strFromU8(zip["xl/worksheets/sheet2.xml"]),
+            /SUM\(H2:H32\)/,
+          );
+          assert.match(strFromU8(zip["xl/worksheets/sheet1.xml"]), /900000/);
+        }
+        return WorkerResponse.json({ ok: true, result: { message_id: 7 } });
       }
-      return WorkerResponse.json({ ok: true, result: { message_id: 7 } });
-    }
-    if (method === "getWebhookInfo")
-      return WorkerResponse.json({
-        ok: true,
-        result: { url: webhook, pending_update_count: 0 },
-      });
-    const result = url.pathname.endsWith("/getMe")
-      ? { username: "MealTrackerTestBot" }
-      : url.pathname.endsWith("/getUpdates")
-        ? [
-            {
-              message: {
-                date: Math.floor(Date.now() / 1000),
-                text: "/start",
-                chat: { id: 12345, type: "private", username: "test" },
+      if (method === "getWebhookInfo")
+        return WorkerResponse.json({
+          ok: true,
+          result: { url: webhook, pending_update_count: 0 },
+        });
+      const result = url.pathname.endsWith("/getMe")
+        ? { username: "MealTrackerTestBot" }
+        : url.pathname.endsWith("/getUpdates")
+          ? [
+              {
+                message: {
+                  date: Math.floor(Date.now() / 1000),
+                  text: "/start",
+                  chat: { id: 12345, type: "private", username: "test" },
+                },
               },
-            },
-          ]
-        : { id: 12345 };
-    return new WorkerResponse(JSON.stringify({ ok: true, result }), {
-      headers: { "Content-Type": "application/json" },
-    });
-  },
-  compatibilityFlags: ["nodejs_compat"],
-  compatibilityDate: "2026-06-01",
-  script: (
-    await build({
-      entryPoints: ["src/server/index.ts"],
-      bundle: true,
-      external: ["node:*"],
-      write: false,
-      format: "esm",
-    })
-  ).outputFiles[0].text,
-  d1Databases: ["DB"],
-  bindings: {
-    SESSION_SECRET: randomBytes(32).toString("hex"),
-    APP_PASSWORD_HASH:
-      "100000:" +
-      salt +
-      ":" +
-      pbkdf2Sync(password, salt, 100000, 32, "sha256").toString("base64"),
-  },
-  assets: { directory: "dist", routerConfig: { has_user_worker: true } },
-});
+            ]
+          : { id: 12345 };
+      return new WorkerResponse(JSON.stringify({ ok: true, result }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+    compatibilityFlags: ["nodejs_compat"],
+    compatibilityDate: "2026-06-01",
+    script: (
+      await build({
+        entryPoints: ["src/server/index.ts"],
+        bundle: true,
+        external: ["node:*"],
+        write: false,
+        format: "esm",
+      })
+    ).outputFiles[0].text,
+    d1Databases: ["DB"],
+    bindings: {
+      SESSION_SECRET: randomBytes(32).toString("hex"),
+      APP_PASSWORD_HASH:
+        "100000:" +
+        salt +
+        ":" +
+        pbkdf2Sync(password, salt, 100000, 32, "sha256").toString("base64"),
+    },
+    assets: { directory: "dist", routerConfig: { has_user_worker: true } },
+  }),
+);
 let browser;
 try {
   const db = await mf.getD1Database("DB");

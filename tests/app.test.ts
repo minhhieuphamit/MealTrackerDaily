@@ -3,7 +3,7 @@ import { loadConfig } from "../src/server/bot-config";
 import { savePreferences, preferences } from "../src/server/telegram";
 import { nextDate } from "../src/reports";
 import { it, expect, afterAll, beforeAll, vi } from "vitest";
-import { Miniflare } from "miniflare";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readFileSync } from "node:fs";
 import { randomBytes, pbkdf2Sync } from "node:crypto";
 import { Hono } from "hono";
@@ -21,11 +21,13 @@ import {
   summary,
   report,
 } from "../src/shared";
-const mf = new Miniflare({
-  modules: true,
-  script: "export default {}",
-  d1Databases: ["DB"],
-});
+const mf = new Miniflare(
+  convertV4MiniflareOptions({
+    modules: true,
+    script: "export default {}",
+    d1Databases: ["DB"],
+  }),
+);
 const password = randomBytes(16).toString("hex"),
   salt = randomBytes(16).toString("hex");
 let env: Env,
