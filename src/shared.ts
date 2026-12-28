@@ -34,12 +34,13 @@ export const week = [
   "Thứ 7",
   "Chủ nhật",
 ];
+// Lịch mặc định: thứ 2–6 ăn tối, thứ 7 và chủ nhật cả hai bữa.
 export const schedule = (date: string) =>
   !isTrackedDate(date)
     ? null
     : {
-        lunch: true,
-        dinner: weekday(date) >= 5,
+        lunch: weekday(date) >= 5,
+        dinner: true,
       };
 export type Meal = {
   date: string;
@@ -78,7 +79,7 @@ export function summary(days: Meal[], now = today()) {
     dinner = days.filter((d) => d.dinner).length,
     total = lunch + dinner;
   const baseline =
-    days.reduce((a, d) => a + 1 + Number(schedule(d.date)!.dinner), 0) * price;
+    days.reduce((a, d) => a + 1 + Number(schedule(d.date)!.lunch), 0) * price;
   const groups = [
     "Hai bữa",
     "Một bữa",
