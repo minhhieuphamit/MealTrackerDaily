@@ -329,7 +329,39 @@ try {
   await fits();
   await click("Kiểm tra kết nối");
   await p.getByText("Kết nối thành công").waitFor();
-  await p.locator("input[type=time]").fill("00:15");
+  const time = p.locator(".time-trigger");
+  for (const [width, theme] of [
+    [360, "dark"],
+    [1366, "light"],
+  ]) {
+    await p.setViewportSize({ width, height: 740 });
+    await p.evaluate(
+      (dark) => document.documentElement.classList.toggle("dark", dark),
+      theme === "dark",
+    );
+    await time.click();
+    const box = await p.locator("#time").boundingBox();
+    assert(
+      box.x >= 0 &&
+        box.x + box.width <= width &&
+        box.y >= 0 &&
+        box.y + box.height <= 740,
+    );
+    if (process.env.CAPTURE)
+      await p.screenshot({ path: ".wrangler/time-" + theme + ".png" });
+    await p.keyboard.press("Escape");
+    await p.locator("#time").waitFor({ state: "hidden" });
+  }
+  await time.click();
+  await p.getByLabel("Phút", { exact: true }).fill("75");
+  await p.getByLabel("Giờ", { exact: true }).fill("7");
+  assert.equal(await time.innerText(), "07:00");
+  await p.getByLabel("Phút", { exact: true }).fill("07");
+  assert.equal(await time.innerText(), "07:07");
+  await p.getByRole("button", { name: "0 giờ", exact: true }).click();
+  await p.getByRole("button", { name: "15 phút", exact: true }).click();
+  await click("Xong");
+  await p.locator("#time").waitFor({ state: "hidden" });
   await click("Lưu lịch gửi");
   await p.getByText("Đã lưu lịch gửi.").waitFor();
   await p.getByRole("switch", { name: "Báo cáo Excel" }).click();
@@ -350,7 +382,7 @@ try {
   assert.equal(deliveries.length, 3);
   assert.equal(deliveries[2], "MealTracker_2026-12.png");
   await p.getByText("Thủ công", { exact: false }).first().waitFor();
-  assert.equal(await p.locator("input[type=time]").inputValue(), "00:15");
+  assert.equal(await time.innerText(), "00:15");
   for (const width of [360, 390, 768, 1024, 1366, 1440, 1920]) {
     await p.setViewportSize({ width, height: 950 });
     await fits();

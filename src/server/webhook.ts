@@ -184,6 +184,12 @@ const update = z.object({
     .object({ id: z.string().max(128), data: z.string().max(64), message })
     .optional(),
 });
+// Chạy nháp phần kiểm tra lệnh lúc khởi động để lệnh đầu tiên tốn ít CPU hơn.
+update.safeParse({
+  update_id: 0,
+  message: { message_id: 0, date: 0, chat: { id: 0 }, text: "/" },
+});
+createHmac("sha256", "warm").update("warm").digest("hex");
 export async function receive(
   env: Env,
   request: Request,

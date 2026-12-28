@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -6,6 +6,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { firstMonth, pad } from "../shared";
+import { moveInGrid, usePopover } from "./popover";
 const minimum = Number(firstMonth.slice(0, 4)),
   maximum = 2999;
 function shift(m: string, n: number) {
@@ -47,60 +48,7 @@ export function MonthPicker({
   useEffect(() => {
     if (popup.current?.matches(":popover-open")) focusGrid();
   }, [year, years]);
-  useEffect(() => {
-    function place() {
-      const el = popup.current;
-      if (!el?.matches(":popover-open")) return;
-      const r = trigger.current!.getBoundingClientRect();
-      el.style.left =
-        Math.max(
-          8,
-          Math.min(
-            innerWidth - el.offsetWidth - 8,
-            r.left + r.width / 2 - el.offsetWidth / 2,
-          ),
-        ) + "px";
-      el.style.top =
-        Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 8)) +
-        "px";
-    }
-    const pop = popup.current!;
-    function handle() {
-      if (pop.matches(":popover-open")) {
-        place();
-        focusGrid();
-      }
-    }
-    pop.addEventListener("toggle", handle);
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place);
-    return () => {
-      pop.removeEventListener("toggle", handle);
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place);
-    };
-  }, []);
-  function navigate(e: KeyboardEvent<HTMLDivElement>) {
-    const list = Array.from(e.currentTarget.querySelectorAll("button"));
-    const idx = list.indexOf(e.target as HTMLButtonElement);
-    const shifts: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
-      ArrowUp: -3,
-      ArrowDown: 3,
-    };
-    if (e.key in shifts) {
-      e.preventDefault();
-      list[idx + shifts[e.key]]?.focus();
-    }
-    if (e.key === "Home" || e.key === "End") {
-      e.preventDefault();
-      list
-        .filter((b) => !b.disabled)
-        .at(e.key === "Home" ? 0 : -1)
-        ?.focus();
-    }
-  }
+  usePopover(trigger, popup, focusGrid);
   return (
     <div className="month-nav">
       <div className="segmented">
@@ -170,7 +118,7 @@ export function MonthPicker({
             <ChevronRight />
           </button>
         </div>
-        <div className="choices" onKeyDown={navigate}>
+        <div className="choices" onKeyDown={(e) => moveInGrid(e, 3)}>
           {Array.from({ length: 12 }, (_, i) => {
             const value = years ? String(start + i) : year + "-" + pad(i + 1);
             const selected = years ? start + i === year : value === m;

@@ -113,7 +113,7 @@ async function deliver(
   days: Awaited<ReturnType<typeof monthly>>,
 ): Promise<Outcome> {
   const row = await e.DB.prepare(
-    "INSERT INTO notification_logs(report_month,notification_type,report_format,status) VALUES(?,?,?,'pending') ON CONFLICT DO NOTHING RETURNING id",
+    "INSERT INTO notification_logs(report_month,notification_type,report_format,status) VALUES(?,?,?,'pending') ON CONFLICT(report_month,notification_type,report_format) WHERE notification_type='automatic' DO UPDATE SET updated_at=CURRENT_TIMESTAMP WHERE status='pending' AND attempt_count=0 AND updated_at<datetime('now','-50 seconds') RETURNING id",
   )
     .bind(m, type, format)
     .first<{ id: number }>();
@@ -173,11 +173,32 @@ export async function send(
     results.push(await deliver(e, m, type, format, days));
   return results;
 }
+// Số phút tính từ giờ hẹn mà cron còn gửi hoặc gửi lại.
+const span = 6;
+const minuteOf = (time: string) => +time.slice(0, 2) * 60 + +time.slice(3);
 export async function cron(e: Env, ms: number) {
-  if (!today(ms).endsWith("-01") || !isTrackedMonth(previous(ms))) return;
+  const m = previous(ms);
+  if (!today(ms).endsWith("-01") || !isTrackedMonth(m)) return;
   const p = await preferences(e.DB);
-  if (!p.enabled || p.time !== hhmm(ms)) return;
+  const now = hhmm(ms),
+    late = minuteOf(now) - minuteOf(p.time),
+    list = formats(p);
+  if (!p.enabled || !list.length || late < 0 || late >= span) return;
+  // Mỗi phút một định dạng để ảnh và Excel có hạn mức CPU riêng. Phút cuối ngày
+  // xét tất cả vì cron không chạy tiếp.
+  const turn = now === "23:59" ? list : [list[late % list.length]];
+  const { results } = await e.DB.prepare(
+    "SELECT report_format AS format,status='pending' AND attempt_count=0 AS stuck FROM notification_logs WHERE report_month=? AND notification_type='automatic'",
+  )
+    .bind(m)
+    .all<{ format: string; stuck: number }>();
+  // Các phút sau chỉ gửi lại phần bị ngắt trước khi gọi Telegram.
+  const wanted = turn.filter((f) => {
+    const row = results.find((r) => r.format === f);
+    return row ? row.stuck : late < list.length;
+  });
+  if (!wanted.length) return;
   const resolved = await loadConfig(e);
   if (!ready(resolved)) return;
-  return send(resolved, previous(ms), "automatic", formats(p));
+  return send(resolved, m, "automatic", wanted);
 }
