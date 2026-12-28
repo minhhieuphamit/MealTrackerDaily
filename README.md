@@ -91,7 +91,7 @@ Mỗi tháng chỉ có một khóa automatic cho từng định dạng. Chỉ th
 
 ### Cập nhật
 
-Sao lưu D1 trước thay đổi schema, thêm migration mới theo thứ tự thay vì sửa migration đã áp dụng. Chạy npm ci, migration local và toàn bộ lệnh kiểm tra. Xác minh tài khoản, chạy `npm run db:migrate:remote` nếu cần rồi `npm run deploy`. Kiểm tra lại chức năng đăng nhập, Worker Logs và lịch Cron. Các lần cập nhật thông thường giữ secrets đã nạp.
+Push vào main sẽ tự áp dụng migration rồi deploy, xem [V3.md](V3.md). Khi phát hành thủ công: sao lưu D1 trước thay đổi schema, thêm migration mới theo thứ tự thay vì sửa migration đã áp dụng. Chạy npm ci, migration local và toàn bộ lệnh kiểm tra. Xác minh tài khoản, chạy `npm run db:migrate:remote` nếu cần rồi `npm run deploy`. Kiểm tra lại chức năng đăng nhập, Worker Logs và lịch Cron. Các lần cập nhật thông thường giữ secrets đã nạp.
 
 ## Kiến trúc và giới hạn
 
