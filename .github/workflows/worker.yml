@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx --no-install wrangler deploy --dry-run
+      - name: Apply all migrations to an empty local D1
+        run: npm run db:migrate:local
 
   deploy:
     needs: check
@@ -45,10 +47,17 @@ jobs:
           node-version: 24
       - run: npm ci
       - run: npm run build
-      - name: Deploy Worker and assets
+      # The repository is public: record a restore point, never upload a D1 export.
+      - name: Record D1 restore point and apply migrations
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Configure CLOUDFLARE_API_TOKEN in Actions secrets"; exit 1; }
-          npx --no-install wrangler deploy
+          npx --no-install wrangler d1 time-travel info DB || { echo "::error::Cannot read D1. CLOUDFLARE_API_TOKEN needs the D1 Edit permission"; exit 1; }
+          npm run db:migrate:remote
+      - name: Deploy Worker and assets
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --no-install wrangler deploy
