@@ -11,5 +11,7 @@
       "database_id": "e4ba7061-316e-4f92-95b7-5c901e21e186",
     },
   ],
+  // Giữ log từng lượt chạy để xem CPU time trong Workers Logs.
+  "observability": { "enabled": true },
   "triggers": { "crons": ["* 0-16 1 * *", "* 17-23 28-31 * *"] },
 }
