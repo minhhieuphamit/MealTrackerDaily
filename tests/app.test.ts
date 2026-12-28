@@ -175,13 +175,13 @@ it("dữ liệu mẫu và báo cáo văn bản", async () => {
   await env.DB.exec(readFileSync("scripts/seed.sql", "utf8").trim());
   const days = await monthly(env.DB, "2026-12"),
     s = summary(days);
-  expect(s.groups.map((g) => g.size)).toEqual([5, 20, 6, 20, 0]);
+  expect(s.groups.map((g) => g.size)).toEqual([5, 20, 6, 0, 20]);
   expect(s.groups[0].dates).toBe("05, 06, 12, 13, 27");
   expect(s).toMatchObject({
     baseline: 1170000,
     saved: 270000,
-    lunch: 25,
-    dinner: 5,
+    lunch: 5,
+    dinner: 25,
     total: 30,
     amount: 900000,
   });
@@ -213,7 +213,10 @@ it("kiểm tra mốc ở API cho mọi thao tác ghi và lịch gửi", async ()
   const d = "2026-11-30",
     v = { lunch: true, dinner: true };
   expect(schedule(d)).toBeNull();
-  expect(schedule("2026-12-01")).toEqual({ lunch: true, dinner: false });
+  expect(schedule("2026-12-01")).toEqual({ lunch: false, dinner: true });
+  expect(schedule("2027-01-01")).toEqual({ lunch: false, dinner: true });
+  for (const weekend of ["2027-01-02", "2027-01-03"])
+    expect(schedule(weekend)).toEqual({ lunch: true, dinner: true });
   for (const res of [
     await api("meals/" + d, v, "PUT"),
     await api("meals/" + d, undefined, "DELETE"),
@@ -576,14 +579,14 @@ it("không thay webhook khác và chỉ đăng ký HTTPS", async () => {
 });
 it("tính biểu đồ theo tuần và tỷ lệ luôn đủ 100%", () => {
   const { sizes, percents, weeks } = chart(monthDays("2026-12"));
-  expect(sizes).toEqual([0, 23, 0, 8]);
-  expect(percents).toEqual([0, 74, 0, 26]);
+  expect(sizes).toEqual([0, 0, 23, 8]);
+  expect(percents).toEqual([0, 0, 74, 26]);
   expect(weeks).toEqual([
-    { lunch: 6, dinner: 2 },
-    { lunch: 7, dinner: 2 },
-    { lunch: 7, dinner: 2 },
-    { lunch: 7, dinner: 2 },
-    { lunch: 4, dinner: 0 },
+    { lunch: 2, dinner: 6 },
+    { lunch: 2, dinner: 7 },
+    { lunch: 2, dinner: 7 },
+    { lunch: 2, dinner: 7 },
+    { lunch: 0, dinner: 4 },
   ]);
   for (let kept = 0; kept <= 31; kept++) {
     const days = monthDays("2027-01").map((d, i) => ({

@@ -24,10 +24,11 @@ Nhập mật khẩu riêng dài 12–256 ký tự trong terminal tương tác. S
 
 Mở URL Wrangler in ra, thường là http://localhost:8787. Lệnh dev build trước khi chạy Wrangler. Khi sửa React hoặc tài nguyên tĩnh, chạy lại build và tải lại trang. Đóng các tab cũ để Service Worker mới tiếp quản. Dùng Ctrl+C để dừng.
 
-**Mẫu tùy chọn** — `npm run seed` xóa các ngoại lệ và ghi chú tháng 12/2026 của D1 local rồi thay bằng dữ liệu mẫu. Chỉ chạy nếu chấp nhận thay dữ liệu tháng này. Deploy không gọi seed. Sáu ngày không ăn là 01, 11, 18, 19, 20 và 26. Kết quả là 25 bữa trưa, 5 bữa tối, 30 bữa, 900.000đ so với 1.170.000đ mặc định.
+**Mẫu tùy chọn** — `npm run seed` xóa các ngoại lệ và ghi chú tháng 12/2026 của D1 local rồi thay bằng dữ liệu mẫu. Chỉ chạy nếu chấp nhận thay dữ liệu tháng này. Deploy không gọi seed. Sáu ngày không ăn là 01, 11, 18, 19, 20 và 26. Kết quả là 5 bữa trưa, 25 bữa tối, 30 bữa, 900.000đ so với 1.170.000đ mặc định.
 
 ## Sử dụng
 
+- Lịch mặc định điền sẵn cả tháng: thứ 2 đến thứ 6 ăn tối, thứ 7 và chủ nhật cả hai bữa.
 - Bấm ngày để đổi bữa hoặc thêm ghi chú. Chọn nhiều hỗ trợ bấm từng ngày và chọn khoảng trong cùng tháng. Cập nhật nhiều ngày giữ ghi chú. Khôi phục xóa cả ghi chú. Đặt lại tháng yêu cầu xác nhận.
 - Bấm tiêu đề tháng để mở lưới, bấm năm để chọn nhanh năm. Dùng phím mũi tên, Home, End, Enter hoặc Escape. Bấm cột biểu đồ để mở tháng tương ứng.
 - Báo cáo tháng cho phép sao chép, tải Excel, chọn nền PNG và gửi Telegram. Hai nhóm chỉ trưa và chỉ tối là chi tiết của nhóm một bữa. Trong Excel, 1 nghĩa là có ăn, 0 là không. Trình duyệt tạo file tải xuống. Worker tạo file gửi Telegram.
