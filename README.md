@@ -22,7 +22,7 @@ npm run dev
 
 Nhập mật khẩu riêng dài 12–256 ký tự trong terminal tương tác. Script sử dụng PBKDF2-SHA256, 100.000 vòng, salt ngẫu nhiên 16 byte và tạo khóa ký 32 byte độc lập. Chế độ --local tạo .dev.vars và từ chối ghi đè. Nếu đã có file, chạy `npm run hash` rồi chép hai giá trị vào file theo .dev.vars.example. Không chia sẻ đầu ra, không thêm các tệp này vào Git. Để đổi mật khẩu và vô hiệu hóa mọi phiên, thay cả hai giá trị.
 
-Mở URL Wrangler in ra, thường là http://localhost:8787. Lệnh dev build trước khi chạy Wrangler. Khi sửa React hoặc tài nguyên tĩnh, chạy lại build và tải lại trang. Đóng các tab cũ để Service Worker mới tiếp quản. Dùng Ctrl+C để dừng.
+Mở URL Wrangler in ra, thường là http://localhost:8787. Lệnh dev build trước khi chạy Wrangler. Khi sửa React hoặc tài nguyên tĩnh, chạy lại build và tải lại trang. Service Worker mới tự tiếp quản và tải lại các tab đang mở. Dùng Ctrl+C để dừng.
 
 **Mẫu tùy chọn** — `npm run seed` xóa các ngoại lệ và ghi chú tháng 12/2026 của D1 local rồi thay bằng dữ liệu mẫu. Chỉ chạy nếu chấp nhận thay dữ liệu tháng này. Deploy không gọi seed. Sáu ngày không ăn là 01, 11, 18, 19, 20 và 26. Kết quả là 5 bữa trưa, 25 bữa tối, 30 bữa, 900.000đ so với 1.170.000đ mặc định.
 
