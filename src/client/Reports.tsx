@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Copy,
   FileSpreadsheet,
@@ -228,6 +228,15 @@ export function Year({
     </section>
   );
 }
+// Share an in-flight export with a click, but let the next click retry failures.
+function prepare(create: () => Promise<Blob>) {
+  let file: Promise<Blob> | undefined;
+  return () => (file ??= create().catch((error) => {
+    file = undefined;
+    throw error;
+  }));
+}
+
 export function Monthly({
   days,
   notify,
@@ -242,6 +251,25 @@ export function Monthly({
   const s = summary(days),
     [dark, set] = useState(false),
     [loading, L] = useState(false);
+  const files = useMemo(() => ({
+    excel: prepare(async () => (await import("./excel")).excel(days)),
+    light: prepare(async () => (await import("./poster")).poster(days, false)),
+    dark: prepare(async () => (await import("./poster")).poster(days, true)),
+  }), [days]);
+  const png = dark ? files.dark : files.light;
+
+  useEffect(() => {
+    const warm = () => {
+      void Promise.allSettled([files.excel(), png()]);
+    };
+    if (typeof requestIdleCallback === "function") {
+      const id = requestIdleCallback(warm, { timeout: 500 });
+      return () => cancelIdleCallback(id);
+    }
+    const timer = setTimeout(warm, 50);
+    return () => clearTimeout(timer);
+  }, [files, png]);
+
   async function output(kind: number) {
     L(true);
     try {
@@ -249,10 +277,7 @@ export function Monthly({
         await navigator.clipboard.writeText(report(days));
         notify("Đã sao chép báo cáo");
       } else {
-        const blob =
-          kind === 1
-            ? await (await import("./excel")).excel(days)
-            : await (await import("./poster")).poster(days, dark);
+        const blob = await (kind === 1 ? files.excel() : png());
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
         a.download =

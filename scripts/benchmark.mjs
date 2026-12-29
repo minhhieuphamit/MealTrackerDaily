@@ -4,7 +4,7 @@ import {pathToFileURL} from "node:url"
 import {resolve} from "node:path"
 mkdirSync(".wrangler",{recursive:true})
 const target=resolve(".wrangler/bench.mjs")
-await build({stdin:{contents:"export {monthDays} from './src/shared';export {imageReport} from './src/server/image';export {spreadsheet} from './src/server/spreadsheet'",resolveDir:process.cwd()},platform:"node",format:"esm",bundle:true,outfile:target})
+await build({stdin:{contents:"export {monthDays} from './src/shared';export {imageReport} from './src/server/image';export {spreadsheet} from './src/spreadsheet'",resolveDir:process.cwd()},platform:"node",format:"esm",bundle:true,outfile:target})
 const {monthDays,spreadsheet,imageReport}=await import(pathToFileURL(target).href)
 const days=monthDays("2027-05")
 for(const [name,fn] of [["png",imageReport],["xlsx",spreadsheet]]){

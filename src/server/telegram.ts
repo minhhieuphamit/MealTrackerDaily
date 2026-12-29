@@ -10,7 +10,7 @@ import {
   type Format,
 } from "../reports";
 import { imageReport } from "./image";
-import { spreadsheet } from "./spreadsheet";
+import { spreadsheet } from "../spreadsheet";
 import { type Env, monthly } from "./store";
 export const ready = (e: Env) => !!(e.TELEGRAM_BOT_TOKEN && e.TELEGRAM_CHAT_ID);
 export async function telegram(

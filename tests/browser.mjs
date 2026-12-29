@@ -250,8 +250,17 @@ try {
     await p.evaluate(() => navigator.clipboard.readText()),
     /900\.000đ/,
   );
+  await p.evaluate(() => {
+    const click = HTMLAnchorElement.prototype.click;
+    document.addEventListener("click", () => { window.exportStart = performance.now(); }, true);
+    HTMLAnchorElement.prototype.click = function () {
+      window.exportElapsed = performance.now() - window.exportStart;
+      return click.call(this);
+    };
+  });
   let posters = 0;
-  for (const name of ["Excel", "Ảnh PNG", "Ảnh PNG"]) {
+  const images = [];
+  for (const name of ["Excel", "Ảnh PNG", "Ảnh PNG", "Ảnh PNG"]) {
     const event = p.waitForEvent("download");
     await click(name);
     const download = await event;
@@ -265,15 +274,18 @@ try {
     } else {
       assert.equal(bytes.readUInt32BE(16), 1920);
       assert.equal(bytes.readUInt32BE(20), 2606);
-      if (process.env.CAPTURE)
+      images.push(bytes);
+      if (process.env.CAPTURE && images.length <= 2)
         writeFileSync(
           ".wrangler/poster-" + (posters++ ? "dark" : "light") + ".png",
           bytes,
         );
       await p.locator("input[type=checkbox]").click();
     }
-    console.log(download.suggestedFilename(), bytes.length);
+    console.log(download.suggestedFilename(), bytes.length, await p.evaluate(() => window.exportElapsed), "ms");
   }
+  assert.notDeepEqual(images[0], images[1]);
+  assert.deepEqual(images[0], images[2]);
   await click("Thống kê năm");
   await p.waitForSelector(".bars");
   assert.equal(await p.locator(".bars [aria-disabled=true]").count(), 11);

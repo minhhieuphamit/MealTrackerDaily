@@ -1,7 +1,6 @@
-import { workbook } from "../workbook";
+import { spreadsheet } from "../spreadsheet";
 import type { Meal } from "../shared";
-export async function excel(days: Meal[]) {
-  const { default: write } =
-    await import("write-excel-file/universal-single-thread");
-  return write(workbook(days)).toBlob();
+
+export function excel(days: Meal[]) {
+  return spreadsheet(days, 1);
 }

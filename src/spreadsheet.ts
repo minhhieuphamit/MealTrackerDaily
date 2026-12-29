@@ -1,6 +1,6 @@
 import { zipSync, strToU8 } from "fflate";
-import { workbook } from "../workbook";
-import type { Meal } from "../shared";
+import { workbook } from "./workbook";
+import type { Meal } from "./shared";
 const ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
 const rel =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -68,7 +68,7 @@ function escape(s: string) {
     .replaceAll(">", "&gt;");
 }
 // Store small OOXML parts without DEFLATE to bound CPU. Only trusted numeric cells have formulas.
-export function spreadsheet(days: Meal[]) {
+export function spreadsheet(days: Meal[], level: 0 | 1 = 0) {
   const sheets = workbook(days);
   const files: Record<string, Uint8Array> = { ...base };
   files["xl/workbook.xml"] = strToU8(
@@ -143,7 +143,7 @@ export function spreadsheet(days: Meal[]) {
       xml + "</sheetData></worksheet>",
     );
   });
-  return new Blob([new Uint8Array(zipSync(files, { level: 0 }))], {
+  return new Blob([new Uint8Array(zipSync(files, { level }))], {
     type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   });
 }

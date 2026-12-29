@@ -8,7 +8,6 @@ self.addEventListener("install", (e) =>
           files
             .filter(
               (f) =>
-                !f.includes("universal-single-thread") &&
                 !f.includes("excel") &&
                 !f.includes("poster"),
             )
