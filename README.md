@@ -15,6 +15,10 @@ Theo dõi bữa trưa, bữa tối và tiền ăn theo tháng. Ứng dụng tín
 <a id="telegram"></a>
 ## Báo cáo Telegram
 
+Trong Báo cáo tháng, chọn **Đến hôm nay** để chỉ tính từ ngày 1 đến hết ngày hiện tại theo giờ Việt Nam. Phạm vi này áp dụng cho sao chép, PNG, Excel và gửi ảnh qua Telegram. **Cả tháng** vẫn bao gồm dự kiến. Hai lựa chọn xuất hiện khi tháng hiện tại còn ngày tương lai.
+
+Trên bot, dùng `/denhomnay` để lấy ảnh hoặc `/excelhomnay` để lấy Excel. Gõ `/start` để mở các nút mới. Đồng bộ lệnh trong cài đặt Telegram để cập nhật danh sách gợi ý. Lịch tự động vẫn gửi đầy đủ tháng trước.
+
 1. Mở [BotFather](https://t.me/BotFather), gửi /newbot, chọn tên và username theo hướng dẫn. Lưu token riêng tư. Mở cuộc trò chuyện với bot vừa tạo, nhấn Start rồi gửi một tin riêng.
 2. Vào Cài đặt → Telegram. Dán Bot Token, bấm Kết nối bot, mở liên kết hiện ra và bấm Start. Quay lại để ứng dụng tìm Chat ID. Chọn đúng tài khoản, Lưu cấu hình và kiểm tra kết nối. Nếu đã bấm Start trực tiếp trên bot, dùng Tìm Chat ID từ /start trong vòng 10 phút.
 

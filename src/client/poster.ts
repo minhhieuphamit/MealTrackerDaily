@@ -70,7 +70,7 @@ export async function poster(days: Meal[], dark: boolean) {
   );
   rect(L.hero.x, L.stat.y, L.hero.w, L.stat.h, t.hero, L.radius);
   text(
-    "Tổng tiền (" + label + ")",
+    label.startsWith("Đến ") ? "Tổng tiền đến " + label.slice(4, 9) : "Tổng tiền (" + label + ")",
     L.hero.text,
     L.stat.label,
     22,

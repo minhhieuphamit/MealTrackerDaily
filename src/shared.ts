@@ -154,9 +154,20 @@ export function annual(rows: YearRow[]) {
     low: rank(Math.min(...costs)),
   };
 }
+export function throughDate(days: Meal[], cutoff: string) {
+  return days.filter((day) => day.date <= cutoff);
+}
+export function partialDate(days: Meal[]) {
+  const last = days.at(-1)!.date;
+  const next = new Date(last);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.getUTCDate() === 1 ? undefined : last;
+}
 export function exportLabel(days: Meal[], now = today()) {
   if (!days.length || days.some((d) => !isTrackedDate(d.date)))
     throw Error(notTracked());
+  const end = partialDate(days);
+  if (end) return "Đến " + display(end);
   return days.at(-1)!.date > now ? "Dự kiến" : "Theo lịch";
 }
 export function report(days: Meal[]) {
@@ -174,7 +185,7 @@ export function report(days: Meal[]) {
       s.dinner +
       "\nTổng số bữa: " +
       s.total,
-    "TỔNG TIỀN THEO LỊCH: " + money(s.amount),
+    (partialDate(days) ? "TỔNG TIỀN: " : "TỔNG TIỀN THEO LỊCH: ") + money(s.amount),
   ].join("\n\n");
 }
 // Số liệu hai biểu đồ trong ảnh báo cáo. Tuần trùng với hàng của lịch.

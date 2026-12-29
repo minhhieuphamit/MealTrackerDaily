@@ -1,5 +1,5 @@
 import { loadConfig } from "./bot-config";
-import { isTrackedMonth, today } from "../shared";
+import { isTrackedMonth, today, throughDate, partialDate } from "../shared";
 import {
   formats,
   hhmm,
@@ -131,7 +131,7 @@ async function deliver(
         .run();
       const r = await telegram(e, {
         blob,
-        name: "MealTracker_" + m + "." + format,
+        name: "MealTracker_" + m + (partialDate(days) ? "_den_" + partialDate(days) : "") + "." + format,
         format,
       });
       if (r.status === "sent") {
@@ -165,9 +165,12 @@ export async function send(
   m: string,
   type: Delivery,
   requested: Format[] = ["png"],
+  until?: string,
 ) {
   if (!isTrackedMonth(m) || !ready(e)) throw Error("Không thể gửi báo cáo");
-  const days = await monthly(e.DB, m);
+  const all = await monthly(e.DB, m);
+  const days = until ? throughDate(all, until) : all;
+  if (!days.length) throw Error("Chưa có ngày để xuất");
   const results: Outcome[] = [];
   for (const format of requested)
     results.push(await deliver(e, m, type, format, days));

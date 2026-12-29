@@ -190,9 +190,10 @@ function App() {
       B(false);
     }
   };
-  const send = () => {
-    if (confirm("Gửi ảnh PNG tháng " + display(m) + " qua Telegram?"))
-      save("/telegram/send-report", { month: m });
+  const send = (until?: string) => {
+    const period = until ? "đến " + display(until) : "tháng " + display(m);
+    if (confirm("Gửi ảnh PNG " + period + " qua Telegram?"))
+      save("/telegram/send-report", { month: m, until });
   };
   const toggle = (
     <button
@@ -398,7 +399,7 @@ function App() {
                               busy || !data.tg.configured || m < firstMonth
                             }
                             className="primary"
-                            onClick={send}
+                            onClick={() => send()}
                           >
                             Gửi ảnh tháng {display(m)}
                           </button>
@@ -430,6 +431,8 @@ function App() {
                 )}
                 {page === 1 && (
                   <Monthly
+                    key={m}
+                    now={now}
                     days={data.days}
                     notify={notify}
                     send={send}

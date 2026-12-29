@@ -10,6 +10,8 @@ import { ready, send } from "./telegram";
 const commands = [
   ["start", "Mở menu"],
   ["baocao", "Ảnh báo cáo • /baocao 12/2026"],
+  ["denhomnay", "Ảnh từ đầu tháng đến hôm nay"],
+  ["excelhomnay", "Excel từ đầu tháng đến hôm nay"],
   ["thangnay", "Báo cáo tháng này"],
   ["thangtruoc", "Báo cáo tháng trước"],
   ["excel", "Bảng tính • /excel 12/2026"],
@@ -20,7 +22,8 @@ const inline = (text: string, callback_data: string) => ({
   callback_data,
 });
 const menu = [
-  [inline("📊 Báo cáo tháng này", "thangnay")],
+  [inline("📸 Đến hôm nay", "denhomnay"), inline("📥 Excel đến hôm nay", "excelhomnay")],
+  [inline("📊 Cả tháng này", "thangnay")],
   [inline("📅 Báo cáo tháng trước", "thangtruoc")],
   [inline("🗓 Chọn tháng", "year"), inline("📥 Xuất Excel", "excel")],
 ];
@@ -150,7 +153,8 @@ export async function command(
       reply_markup: { inline_keyboard: picker(year) },
     });
   }
-  const match =
+  const until = text === "denhomnay" || text === "excelhomnay" ? today(ms) : undefined;
+  const match = until ? [text, text] :
     /^(baocao|excel|thangnay|thangtruoc)(?:\s+(0?[1-9]|1[0-2])\/([12]\d{3}))?$/.exec(
       text,
     );
@@ -166,8 +170,8 @@ export async function command(
         : current;
   if (m < firstMonth) return say(notTracked());
   const [r] = await send(e, m, "telegram_command", [
-    match[1] === "excel" ? "xlsx" : "png",
-  ]);
+    match[1].startsWith("excel") ? "xlsx" : "png",
+  ], until);
   if (r.status === "failed")
     await say("Không gửi được tệp. Vui lòng kiểm tra lịch sử trong Cài đặt.");
 }

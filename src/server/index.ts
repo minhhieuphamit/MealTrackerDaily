@@ -13,6 +13,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { z } from "zod";
 import {
   summary,
+  today,
   yearRows,
   isTrackedMonth,
   isTrackedDate,
@@ -341,14 +342,16 @@ app.post("/telegram/send-test", async (c) => {
   return ok(c, await send(e, m, "test", f));
 });
 app.post("/telegram/:action{test|send-report}", async (c) => {
-  const m =
-    c.req.param("action") === "send-report"
-      ? query.parse(await c.req.json()).month
-      : null;
+  const request = c.req.param("action") === "send-report"
+    ? query.extend({ until: date.optional() }).parse(await c.req.json())
+    : null;
+  const m = request?.month;
+  if (request?.until && (request.until !== today() || !request.until.startsWith(request.month)))
+    return fail(c, 400, "DATE", "Ngày đã thay đổi. Hãy tải lại báo cáo.");
   const e = await loadConfig(c.env);
   if (!ready(e)) return fail(c, 503, "CONFIG", "Chưa cấu hình Telegram");
   const status = m
-    ? (await send(e, m, "manual"))[0].status
+    ? (await send(e, m, "manual", ["png"], request?.until))[0].status
     : (await telegram(e)).status;
   return status === "sent"
     ? ok(c)

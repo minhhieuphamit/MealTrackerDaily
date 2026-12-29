@@ -300,6 +300,7 @@
     margin-bottom: 4px;
     font-size: 14px;
   }
+  .segmented button[aria-pressed="true"],
   nav button.active,
   nav button.active:hover {
     background: var(--brand-soft);

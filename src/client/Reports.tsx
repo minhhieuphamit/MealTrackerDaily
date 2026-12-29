@@ -15,6 +15,8 @@ import {
   money,
   price,
   annual,
+  throughDate,
+  display,
   type YearRow,
   report,
   type Meal,
@@ -238,16 +240,22 @@ function prepare(create: () => Promise<Blob>) {
 }
 
 export function Monthly({
-  days,
+  days: month,
+  now,
   notify,
   send,
   busy,
 }: {
   days: Meal[];
   notify: (v: string) => void;
-  send: () => void;
+  now: string;
+  send: (until?: string) => void;
   busy: boolean;
 }) {
+  const [toDate, setToDate] = useState(false);
+  const canSplit = month[0].date <= now && now < month.at(-1)!.date;
+  const until = canSplit && toDate ? now : undefined;
+  const days = useMemo(() => until ? throughDate(month, until) : month, [month, until]);
   const s = summary(days),
     [dark, set] = useState(false),
     [loading, L] = useState(false);
@@ -283,6 +291,7 @@ export function Monthly({
         a.download =
           "MealTracker_" +
           days[0].date.slice(0, 7) +
+          (until ? "_den_" + until : "") +
           (kind === 1 ? ".xlsx" : ".png");
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -295,6 +304,13 @@ export function Monthly({
   }
   return (
     <section className="stack">
+      {canSplit && (
+        <div className="segmented w-fit" role="group" aria-label="Phạm vi xuất báo cáo">
+          <button aria-pressed={!toDate} onClick={() => setToDate(false)}>Cả tháng</button>
+          <button aria-pressed={toDate} onClick={() => setToDate(true)}>Đến hôm nay</button>
+        </div>
+      )}
+      <strong>{display(days[0].date)} – {display(days.at(-1)!.date)} · {money(s.amount)}</strong>
       <h2>
         Chi tiết {days.length} ngày · {money(price)}/bữa
       </h2>
@@ -336,7 +352,7 @@ export function Monthly({
           <input type="checkbox" checked={dark} onChange={() => set(!dark)} />
           Ảnh nền tối
         </label>
-        <button disabled={busy} onClick={send}>
+        <button disabled={busy} onClick={() => send(until)}>
           <Send />
           Telegram
         </button>

@@ -521,6 +521,8 @@ it.each([
   ["/start", "sendMessage"],
   ["/help", "sendMessage"],
   ["/thangnay", "sendPhoto"],
+  ["/denhomnay", "sendPhoto"],
+  ["excelhomnay", "sendDocument"],
   ["/thangtruoc", "sendPhoto"],
   ["/baocao 12/2026", "sendPhoto"],
   ["/excel", "sendDocument"],
@@ -548,6 +550,10 @@ it.each([
       expect(
         mock.mock.calls.filter((c) => c[0].endsWith("sendMessage")),
       ).toHaveLength(0);
+    if (text === "/denhomnay")
+      expect(last[1].body.get("photo").name).toBe("MealTracker_2027-01_den_2027-01-01.png");
+    if (text === "excelhomnay")
+      expect(last[1].body.get("document").name).toBe("MealTracker_2027-01_den_2027-01-01.xlsx");
     if (text === "/thangtruoc")
       expect(last[1].body.get("photo").name).toBe("MealTracker_2026-12.png");
   } finally {

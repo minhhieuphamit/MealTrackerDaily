@@ -118,6 +118,7 @@ for (const [k, name] of L.kinds.entries()) {
   text(gx + L.tile.w / 2, gy + 47, name, 16, t.tone[k], "middle", 600);
 }
 await label("hero0", "Tổng tiền (Theo lịch)", 22, t.hero, t.heroLabel, 400);
+await label("until", "Tổng tiền đến ", 22, t.hero, t.heroLabel, 400);
 await label("hero1", "Tổng tiền (Dự kiến)", 22, t.hero, t.heroLabel, 400);
 await label("legend-days", " ngày", 19, t.card, t.ink, 400);
 await label("title-days", " ngày", 26, t.card, t.title);
@@ -126,6 +127,7 @@ for (let i = 1; i <= 6; i++)
 for (const [name, size, back, color, chars, weight] of [
   ["amount", 50, t.hero, t.heroInk, "0123456789.đ", 700],
   ["total", 50, t.card, t.ink, "0123456789", 700],
+  ["cut", 22, t.hero, t.heroLabel, "0123456789/", 400],
   ["period", 23, t.page, t.muted, "0123456789/", 400],
   ["title", 26, t.card, t.title, "0123456789", 700],
   ["legend", 19, t.card, t.ink, "0123456789", 400],

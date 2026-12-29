@@ -161,7 +161,10 @@ function render(days: Meal[]) {
   }
   const month = display(days[0].date.slice(0, 7));
   draw("period", month, art.at.period, L.heading.period - 23);
-  stamp(
+  if (label.startsWith("Đến ")) {
+    const y = L.stat.label - 22;
+    draw("cut", label.slice(4, 9), stamp("until", L.hero.text, y), y);
+  } else stamp(
     label === "Dự kiến" ? "hero1" : "hero0",
     L.hero.text,
     L.stat.label - 22,

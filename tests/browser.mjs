@@ -286,6 +286,19 @@ try {
   }
   assert.notDeepEqual(images[0], images[1]);
   assert.deepEqual(images[0], images[2]);
+  await click("Đến hôm nay");
+  await p.getByText(/Chi tiết 28 ngày/).waitFor();
+  await click("Sao chép");
+  await p.waitForFunction(async () => (await navigator.clipboard.readText()).includes("Đến 28/12/2026"));
+  const partial = p.waitForEvent("download");
+  await click("Excel");
+  const file = await partial;
+  assert.match(file.suggestedFilename(), /den_2026-12-28/);
+  const sheet = strFromU8(unzipSync(readFileSync(await file.path()))["xl/worksheets/sheet2.xml"]);
+  assert.match(sheet, /SUM\(H2:H29\)/);
+  assert.doesNotMatch(sheet, /29\/12\/2026/);
+  await click("Cả tháng");
+  await p.getByText(/Chi tiết 31 ngày/).waitFor();
   await click("Thống kê năm");
   await p.waitForSelector(".bars");
   assert.equal(await p.locator(".bars [aria-disabled=true]").count(), 11);
